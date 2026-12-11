@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Trash Frenzy by SpaceTrash Labs</title>
+    <style>
+        body { margin: 0; background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; color: white; }
+        canvas { border: 1px solid #333; background: radial-gradient(circle at center, #001122 0%, #000011 100%); cursor: none; }
+        #ui { position: absolute; top: 10px; left: 10px; font-size: 20px; z-index: 10; }
+        #fact { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,255,255,0.2); padding: 10px; border-radius: 10px; font-size: 14px; max-width: 80%; display: none; }
+    </style>
+</head>
+<body>
+    <canvas id="game" width="800" height="600"></canvas>
+    <div id="ui">
+        <div>Score: <span id="score">0</span></div>
+        <div>Size: <span id="size">1</span></div>
+        <div>High Score: <span id="high">0</span></div>
+    </div>
+    <div id="fact"></div>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const sizeEl = document.getElementById('size');
+        const highEl = document.getElementById('high');
+        const factEl = document.getElementById('fact');
+
+        // Game state
+        let truck = { x: 400, y: 300, size: 20, vx: 0, vy: 0, maxSpeed: 5 };
+        let score = 0;
+        let highScore = localStorage.getItem('spaceTrashHigh') || 0;
+        highEl.textContent = highScore;
+        let debris = [];
+        let meteors = [];
+        let particles = [];
+        let facts = [
+            "35,150 tracked objects orbit Earth—75% junk!",
+            "Blueberry-sized debris hits like an anvil at 17,500 mph.",
+            "9,300 tonnes of hardware in orbit—500K+ pieces >1cm.",
+            "A golf ball from the Moon orbits us—lost by Alan Shepard!",
+            "2009 satellite crash created 2,300+ trackable pieces.",
+            "Kosmos-1275 rocket body leaked fuel, creating 500+ droplets.",
+            "Envisat satellite: 7.5 tons of dead tech, biggest debris risk.",
+            "Starlink satellites: 6,000+ launched, some collide in tests.",
+            "FCR-3 tool bag lost in 2023—now fastest debris at 17,500 mph.",
+            "1961: First debris from Sputnik reentry—space junk began.",
+            "ISS dodges debris 1-2 times/year—auto maneuvers.",
+            "Micrometeoroids punch holes in solar panels at Mach 70.",
+            "China's 2007 ASAT test: 3,000+ pieces >10cm.",
+            "Upper stages like Zenit-2: 500+ defunct rockets orbiting.",
+            "Battery from 1997 shuttle mission still tumbling.",
+            "Intelsat 804: Dead satellite, collision risk since 2000.",
+            "Paint flecks from rockets: Smallest tracked debris.",
+            "Defunct GEO sats: 1,000+ silent hulks at 36,000 km.",
+            "SL-8 rocket: Largest debris cloud from 1970s launches.",
+            "Future: 100,000s new pieces from mega-constellations."
+        ];
+        let nextFact = 0;
+        let gameOver = false;
+        let roast = [
+            "Truck imploded—next time dodge the comet!",
+            "Overloaded! Your dump truck's on a diet.",
+            "Boom! Even aliens laughed at that crash.",
+            "Size matters—yours just got smaller.",
+            "Meteor 1, Truck 0. Try again, space cadet!",
+            "Debris dump fail—back to the scrapyard."
+        ];
+
+        // Mouse/touch controls
+        canvas.addEventListener('mousemove', e => {
+            truck.x = e.clientX - canvas.offsetLeft;
+            truck.y = e.clientY - canvas.offsetTop;
+        });
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            truck.x = touch.clientX - canvas.offsetLeft;
+            truck.y = touch.clientY - canvas.offsetTop;
+        });
+
+        // Spawn debris
+        function spawnDebris() {
+            if (Math.random() < 0.1) {
+                debris.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: truck.size * 0.3 + Math.random() * 5 + 3,
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    color: truck.size > 40 ? '#ffaa00' : '#ffffff'  // Yellow big when grown
+                });
+            }
+        }
+
+        // Spawn meteors
+        function spawnMeteor() {
+            if (Math.random() < 0.02) {
+                meteors.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 15 + Math.random() * 20,
+                    vx: (Math.random() - 0.5) * 3,
+                    vy: (Math.random() - 0.5) * 3,
+                    color: '#ff4444'
+                });
+            }
+        }
+
+        // Particles for effects
+        function addParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 30,
+                    color
+                });
+            }
+        }
+
+        // Collision check
+        function checkCollision(a, b) {
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            return Math.sqrt(dx*dx + dy*dy) < a.size + b.size;
+        }
+
+        // Update game
+        function update() {
+            if (gameOver) return;
+
+            // Boundaries
+            truck.x = Math.max(truck.size, Math.min(canvas.width - truck.size, truck.x));
+            truck.y = Math.max(truck.size, Math.min(canvas.height - truck.size, truck.y));
+
+            spawnDebris();
+            spawnMeteor();
+
+            // Update debris
+            for (let i = debris.length - 1; i >= 0; i--) {
+                const d = debris[i];
+                d.x += d.vx;
+                d.y += d.vy;
+                if (checkCollision(truck, d)) {
+                    addParticles(d.x, d.y, d.color);
+                    score += Math.floor(d.size);
+                    truck.size += d.size * 0.1;
+                    debris.splice(i, 1);
+                    if (score % 100 === 0) showFact();
+                } else if (d.x < -50 || d.x > canvas.width + 50 || d.y < -50 || d.y > canvas.height + 50) {
+                    debris.splice(i, 1);
+                }
+            }
+
+            // Update meteors
+            for (let i = meteors.length - 1; i >= 0; i--) {
+                const m = meteors[i];
+                m.x += m.vx;
+                m.y += m.vy;
+                if (checkCollision(truck, m)) {
+                    addParticles(truck.x, truck.y, '#ff0000', 20);
+                    gameOver = true;
+                    showRoast();
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('spaceTrashHigh', highScore);
+                        highEl.textContent = highScore;
+                    }
+                } else if (m.x < -50 || m.x > canvas.width + 50 || m.y < -50 || m.y > canvas.height + 50) {
+                    meteors.splice(i, 1);
+                }
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.vx *= 0.98;
+                p.vy *= 0.98;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            scoreEl.textContent = score;
+            sizeEl.textContent = Math.floor(truck.size);
+        }
+
+        // Render
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Stars bg
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 100; i++) {
+                const x = (Date.now() * 0.01 + i * 37) % canvas.width;
+                const y = (i * 23) % canvas.height;
+                ctx.fillRect(x, y, 1, 1);
+            }
+
+            // Debris
+            debris.forEach(d => {
+                ctx.fillStyle = d.color;
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Meteors/comets
+            meteors.forEach(m => {
+                ctx.fillStyle = m.color;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffaa00';
+                ctx.lineWidth = 2;
+                ctx.stroke();  // Tail effect
+            });
+
+            // Particles
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.life / 30;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Truck (dump truck shape)
+            ctx.fillStyle = '#00aaff';
+            ctx.beginPath();
+            ctx.arc(truck.x, truck.y, truck.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0088cc';
+            ctx.fillRect(truck.x - truck.size / 2, truck.y - truck.size * 0.6, truck.size, truck.size * 0.3);  // Cab
+
+            // Game over overlay
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('TRUCK IMPLOSION!', canvas.width / 2, canvas.height / 2 - 50);
+                ctx.font = '32px Arial';
+                ctx.fillText('Click to Restart', canvas.width / 2, canvas.height / 2 + 20);
+            }
+        }
+
+        // Facts & roasts
+        function showFact() {
+            factEl.textContent = facts[nextFact % facts.length];
+            factEl.style.display = 'block';
+            nextFact++;
+            setTimeout(() => factEl.style.display = 'none', 3000);
+        }
+
+        function showRoast() {
+            const r = roast[Math.floor(Math.random() * roast.length)];
+            factEl.textContent = r;
+            factEl.style.color = '#ff4444';
+            factEl.style.display = 'block';
+            setTimeout(() => factEl.style.display = 'none', 3000);
+        }
+
+        // Game loop
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Restart
+        canvas.addEventListener('click', () => {
+            if (gameOver) {
+                truck.size = 20;
+                score = 0;
+                debris = [];
+                meteors = [];
+                particles = [];
+                gameOver = false;
+            }
+        });
+
+        loop();
+    </script>
+</body>
+</html>

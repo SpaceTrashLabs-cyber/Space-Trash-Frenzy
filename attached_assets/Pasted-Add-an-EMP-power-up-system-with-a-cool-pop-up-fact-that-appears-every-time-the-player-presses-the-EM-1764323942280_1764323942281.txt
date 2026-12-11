@@ -1,0 +1,40 @@
+Add an EMP power-up system with a cool pop-up fact that appears every time the player presses the EMP button/key (use the 'E' key for now).
+
+1. Add this array of 25 EMP facts exactly as written:
+const empFacts = [
+  "Starfish Prime (1962): US nuke test knocked out Hawaii streetlights 900 miles away!",
+  "Carrington Event (1859): Solar EMP fried telegraph lines worldwide—auroras seen in Colombia!",
+  "HEMP: High-altitude nuke EMP can black out Nebraska-sized areas!",
+  "E1 pulse: Fastest EMP component fries chips in nanoseconds!",
+  "China's 2007 ASAT test: Created 3,000+ debris pieces, boosting EMP risks!",
+  "Faraday cages block EMP—wrap your truck in one!",
+  "Starlink sats vulnerable: Collisions could trigger chain EMPs!",
+  "1989 Quebec blackout: Natural EMP from solar storm!",
+  "NNEMP weapons: Briefcase-sized explosives generate localized EMP blasts!",
+  "Running electronics die faster in EMP—power off to survive!",
+  "CISPR 25: Car standards protect against EMP sparks while fueling!",
+  "K Project tests: Soviet EMP fried 570km of phone lines!",
+  "E3 pulse: Slow solar-like surge melts power transformers!",
+  "Golf ball from Moon orbits Earth—EMP-vulnerable junk!",
+  "Battery from 1997 shuttle: Still tumbling, EMP bait!",
+  "Kosmos-1275 leak: 500+ fuel droplets became deadly EMP debris!",
+  "Envisat: 7.5-ton dead sat, top EMP collision risk!",
+  "Micrometeoroids: Natural EMP at Mach 70 speeds!",
+  "Intelsat 804: Silent hulk since 2000, EMP time bomb!",
+  "Paint flecks from rockets: Tiny but trackable EMP hazards!",
+  "Upper stages: 500+ defunct rockets orbiting silently!",
+  "ISS dodges EMP debris 1-2 times/year!",
+  "2009 crash: 2,300+ trackable pieces from one sat smash!",
+  "9,300 tonnes hardware in orbit—EMP powder keg!",
+  "Blueberry debris: Hits like anvil at 17,500 mph!"
+];
+
+2. When the player presses the 'E' key:
+   • Trigger EMP
+   • Randomly pick one fact from empFacts
+   • Show it in a centered, glowing cyan pop-up box with title "EMP DEPLOYED!"
+   • Keep the pop-up visible for exactly 3 seconds with a smooth fade-out
+   • Make sure a new random fact is chosen every time EMP is used
+
+Use the existing canvas and make it look futuristic/cool. Do not childish.
+Do not break any existing game mechanics.
